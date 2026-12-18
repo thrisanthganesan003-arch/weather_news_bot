@@ -1,0 +1,42 @@
+name: Daily Weather and News Email
+
+on:
+  # 07:00 AM India time = 01:30 UTC.
+  # GitHub Actions cron schedules are always interpreted in UTC.
+  schedule:
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send-daily-briefing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Generate and email weather and news briefing
+        env:
+          TIME_ZONE: Asia/Kolkata
+          WEATHER_LATITUDE: ${{ secrets.WEATHER_LATITUDE }}
+          WEATHER_LONGITUDE: ${{ secrets.WEATHER_LONGITUDE }}
+          WEATHER_LOCATION: ${{ secrets.WEATHER_LOCATION }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python weather_news_report.py
